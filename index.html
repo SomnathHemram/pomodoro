@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer</title>
+    <style>
+        /* CSS Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #e74c3c;
+            --secondary-color: #27ae60;
+            --accent-color: #3498db;
+            --text-dark: #2c3e50;
+            --text-light: #ecf0f1;
+            --bg-light: #f8f9fa;
+            --bg-card: #ffffff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, var(--bg-light) 0%, #e3f2fd 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text-dark);
+        }
+
+        .container {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .session-info {
+            margin-bottom: 2rem;
+        }
+
+        .session-counter {
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .next-session {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        /* Timer Display */
+        .timer-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 2rem auto;
+        }
+
+        .timer-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--primary-color) 0deg,
+                var(--primary-color) 0deg,
+                #e9ecef 0deg,
+                #e9ecef 360deg
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .timer-circle::before {
+            content: '';
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            background: var(--bg-card);
+            border-radius: 50%;
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .timer-display {
+            position: relative;
+            z-index: 1;
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            min-width: 100px;
+        }
+
+        .btn:focus {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: var(--text-light);
+        }
+
+        .btn-primary:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: var(--text-light);
+        }
+
+        .btn-secondary:hover {
+            background: #229954;
+            transform: translateY(-2px);
+        }
+
+        .btn-tertiary {
+            background: #95a5a6;
+            color: var(--text-light);
+        }
+
+        .btn-tertiary:hover {
+            background: #7f8c8d;
+            transform: translateY(-2px);
+        }
+
+        /* Settings */
+        .settings {
+            background: #f8f9fa;
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .settings h3 {
+            margin-bottom: 1rem;
+            color: var(--text-dark);
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .input-group input {
+            padding: 0.5rem;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 1rem;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        /* Status indicators */
+        .status-focus {
+            --primary-color: #e74c3c;
+        }
+
+        .status-short-break {
+            --primary-color: #27ae60;
+        }
+
+        .status-long-break {
+            --primary-color: #3498db;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .timer-container {
+                width: 240px;
+                height: 240px;
+            }
+
+            .timer-circle::before {
+                width: 200px;
+                height: 200px;
+            }
+
+            .timer-display {
+                font-size: 2.5rem;
+            }
+
+            .controls {
+                gap: 0.5rem;
+            }
+
+            .btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.9rem;
+                min-width: 80px;
+            }
+
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Notification permission button */
+        .notification-btn {
+            background: var(--accent-color);
+            color: var(--text-light);
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: var(--transition);
+        }
+
+        .notification-btn:hover {
+            background: #2980b9;
+        }
+
+        .notification-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pomodoro Timer</h1>
+        
+        <div class="session-info">
+            <div class="session-counter" id="sessionCounter">Session 1 of 4</div>
+            <div class="next-session" id="nextSession">Focus Time</div>
+        </div>
+
+        <div class="timer-container">
+            <div class="timer-circle" id="timerCircle">
+                <div class="timer-display" id="timerDisplay" aria-live="polite" aria-atomic="true">25:00</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="startBtn" aria-label="Start timer">Start</button>
+            <button class="btn btn-secondary" id="pauseBtn" aria-label="Pause timer" disabled>Pause</button>
+            <button class="btn btn-tertiary" id="resetBtn" aria-label="Reset timer">Reset</button>
+        </div>
+
+        <div class="settings">
+            <h3>Settings</h3>
+            <div class="settings-grid">
+                <div class="input-group">
+                    <label for="focusTime">Focus (min)</label>
+                    <input type="number" id="focusTime" min="1" max="60" value="25">
+                </div>
+                <div class="input-group">
+                    <label for="shortBreak">Short Break (min)</label>
+                    <input type="number" id="shortBreak" min="1" max="30" value="5">
+                </div>
+                <div class="input-group">
+                    <label for="longBreak">Long Break (min)</label>
+                    <input type="number" id="longBreak" min="1" max="60" value="15">
+                </div>
+            </div>
+            <button class="notification-btn" id="notificationBtn">Enable Notifications</button>
+        </div>
+
+        <div class="sr-only" aria-live="assertive" id="announcements"></div>
+    </div>
+
+    <script>
+        class PomodoroTimer {
+            constructor() {
+                // Timer state
+                this.isRunning = false;
+                this.isPaused = false;
+                this.currentSession = 1;
+                this.sessionType = 'focus'; // 'focus', 'shortBreak', 'longBreak'
+                this.timeLeft = 0;
+                this.totalTime = 0;
+                this.interval = null;
+
+                // Default settings (in minutes)
+                this.settings = {
+                    focusTime: 25,
+                    shortBreak: 5,
+                    longBreak: 15
+                };
+
+                // DOM elements
+                this.timerDisplay = document.getElementById('timerDisplay');
+                this.timerCircle = document.getElementById('timerCircle');
+                this.sessionCounter = document.getElementById('sessionCounter');
+                this.nextSession = document.getElementById('nextSession');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.announcements = document.getElementById('announcements');
+                this.notificationBtn = document.getElementById('notificationBtn');
+
+                // Settings inputs
+                this.focusTimeInput = document.getElementById('focusTime');
+                this.shortBreakInput = document.getElementById('shortBreak');
+                this.longBreakInput = document.getElementById('longBreak');
+
+                this.init();
+            }
+
+            init() {
+                this.loadSettings();
+                this.updateDisplay();
+                this.bindEvents();
+                this.checkNotificationPermission();
+            }
+
+            bindEvents() {
+                this.startBtn.addEventListener('click', () => this.start());
+                this.pauseBtn.addEventListener('click', () => this.pause());
+                this.resetBtn.addEventListener('click', () => this.reset());
+                this.notificationBtn.addEventListener('click', () => this.requestNotificationPermission());
+
+                // Settings inputs
+                this.focusTimeInput.addEventListener('change', () => this.updateSettings());
+                this.shortBreakInput.addEventListener('change', () => this.updateSettings());
+                this.longBreakInput.addEventListener('change', () => this.updateSettings());
+
+                // Keyboard support
+                document.addEventListener('keydown', (e) => {
+                    if (e.target.tagName === 'INPUT') return;
+                    
+                    switch(e.code) {
+                        case 'Space':
+                            e.preventDefault();
+                            this.isRunning ? this.pause() : this.start();
+                            break;
+                        case 'KeyR':
+                            e.preventDefault();
+                            this.reset();
+                            break;
+                    }
+                });
+            }
+
+            start() {
+                if (this.timeLeft === 0) {
+                    this.initializeSession();
+                }
+
+                this.isRunning = true;
+                this.isPaused = false;
+                this.startBtn.disabled = true;
+                this.pauseBtn.disabled = false;
+
+                this.interval = setInterval(() => {
+                    this.timeLeft--;
+                    this.updateDisplay();
+                    this.saveState();
+
+                    if (this.timeLeft <= 0) {
+                        this.sessionComplete();
+                    }
+                }, 1000);
+
+                this.announce(`Timer started for ${this.getSessionTypeName()}`);
+            }
+
+            pause() {
+                this.isRunning = false;
+                this.isPaused = true;
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+
+                clearInterval(this.interval);
+                this.saveState();
+                this.announce('Timer paused');
+            }
+
+            reset() {
+                this.isRunning = false;
+                this.isPaused = false;
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+
+                clearInterval(this.interval);
+                this.initializeSession();
+                this.updateDisplay();
+                this.saveState();
+                this.announce('Timer reset');
+            }
+
+            sessionComplete() {
+                this.isRunning = false;
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+
+                clearInterval(this.interval);
+                this.playSound();
+                this.showNotification();
+
+                const completedType = this.getSessionTypeName();
+                this.moveToNextSession();
+                this.announce(`${completedType} complete! Next: ${this.getSessionTypeName()}`);
+            }
+
+            initializeSession() {
+                const minutes = this.getCurrentSessionDuration();
+                this.timeLeft = minutes * 60;
+                this.totalTime = this.timeLeft;
+            }
+
+            getCurrentSessionDuration() {
+                switch (this.sessionType) {
+                    case 'focus':
+                        return this.settings.focusTime;
+                    case 'shortBreak':
+                        return this.settings.shortBreak;
+                    case 'longBreak':
+                        return this.settings.longBreak;
+                    default:
+                        return this.settings.focusTime;
+                }
+            }
+
+            getSessionTypeName() {
+                switch (this.sessionType) {
+                    case 'focus':
+                        return 'Focus Time';
+                    case 'shortBreak':
+                        return 'Short Break';
+                    case 'longBreak':
+                        return 'Long Break';
+                    default:
+                        return 'Focus Time';
+                }
+            }
+
+            moveToNextSession() {
+                if (this.sessionType === 'focus') {
+                    if (this.currentSession === 4) {
+                        this.sessionType = 'longBreak';
+                    } else {
+                        this.sessionType = 'shortBreak';
+                    }
+                } else {
+                    this.sessionType = 'focus';
+                    if (this.sessionType === 'focus' && this.currentSession === 4) {
+                        this.currentSession = 1;
+                    } else if (this.sessionType === 'focus') {
+                        this.currentSession++;
+                    }
+                }
+
+                this.initializeSession();
+                this.updateSessionInfo();
+                this.updateBodyClass();
+                this.saveState();
+            }
+
+            updateDisplay() {
+                const minutes = Math.floor(this.timeLeft / 60);
+                const seconds = this.timeLeft % 60;
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                this.timerDisplay.textContent = timeString;
+                this.updateProgress();
+            }
+
+            updateProgress() {
+                if (this.totalTime === 0) return;
+                
+                const progress = ((this.totalTime - this.timeLeft) / this.totalTime) * 360;
+                const color = this.getSessionColor();
+                
+                this.timerCircle.style.background = `conic-gradient(
+                    ${color} 0deg,
+                    ${color} ${progress}deg,
+                    #e9ecef ${progress}deg,
+                    #e9ecef 360deg
+                )`;
+            }
+
+            getSessionColor() {
+                switch (this.sessionType) {
+                    case 'focus':
+                        return '#e74c3c';
+                    case 'shortBreak':
+                        return '#27ae60';
+                    case 'longBreak':
+                        return '#3498db';
+                    default:
+                        return '#e74c3c';
+                }
+            }
+
+            updateSessionInfo() {
+                this.sessionCounter.textContent = `Session ${this.currentSession} of 4`;
+                this.nextSession.textContent = this.getSessionTypeName();
+            }
+
+            updateBodyClass() {
+                document.body.className = '';
+                document.body.classList.add(`status-${this.sessionType.replace(/([A-Z])/g, '-$1').toLowerCase()}`);
+            }
+
+            updateSettings() {
+                this.settings.focusTime = parseInt(this.focusTimeInput.value) || 25;
+                this.settings.shortBreak = parseInt(this.shortBreakInput.value) || 5;
+                this.settings.longBreak = parseInt(this.longBreakInput.value) || 15;
+
+                // Update current session if not running
+                if (!this.isRunning && !this.isPaused) {
+                    this.initializeSession();
+                    this.updateDisplay();
+                }
+
+                this.saveSettings();
+            }
+
+            playSound() {
+                // Create a simple beep sound using Web Audio API
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (error) {
+                    console.warn('Could not play sound:', error);
+                }
+            }
+
+            async requestNotificationPermission() {
+                if (!('Notification' in window)) {
+                    this.notificationBtn.textContent = 'Notifications not supported';
+                    this.notificationBtn.disabled = true;
+                    return;
+                }
+
+                try {
+                    const permission = await Notification.requestPermission();
+                    this.updateNotificationButton(permission);
+                } catch (error) {
+                    console.warn('Could not request notification permission:', error);
+                }
+            }
+
+            checkNotificationPermission() {
+                if (!('Notification' in window)) {
+                    this.notificationBtn.textContent = 'Notifications not supported';
+                    this.notificationBtn.disabled = true;
+                    return;
+                }
+
+                this.updateNotificationButton(Notification.permission);
+            }
+
+            updateNotificationButton(permission) {
+                switch (permission) {
+                    case 'granted':
+                        this.notificationBtn.textContent = 'Notifications enabled';
+                        this.notificationBtn.disabled = true;
+                        break;
+                    case 'denied':
+                        this.notificationBtn.textContent = 'Notifications blocked';
+                        this.notificationBtn.disabled = true;
+                        break;
+                    case 'default':
+                        this.notificationBtn.textContent = 'Enable Notifications';
+                        this.notificationBtn.disabled = false;
+                        break;
+                }
+            }
+
+            showNotification() {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    const title = 'Pomodoro Timer';
+                    const body = `${this.getSessionTypeName()} complete!`;
+                    const icon = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNlNzRjM2MiLz4KPHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTggMkM0LjY4NjI5IDIgMiA0LjY4NjI5IDIgOEMyIDExLjMxMzcgNC42ODYyOSAxNCA4IDE0QzExLjMxMzcgMTQgMTQgMTEuMzEzNyAxNCA4QzE0IDQuNjg2MjkgMTEuMzEzNyAyIDggMloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04IDRWOEwxMSAxMSIgc3Ryb2tlPSIjZTc0YzNjIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4KPC9zdmc+';
+
+                    new Notification(title, {
+                        body,
+                        icon,
+                        badge: icon,
+                        requireInteraction: true
+                    });
+                }
+            }
+
+            announce(message) {
+                this.announcements.textContent = message;
+                setTimeout(() => {
+                    this.announcements.textContent = '';
+                }, 3000);
+            }
+
+            saveSettings() {
+                localStorage.setItem('pomodoroSettings', JSON.stringify(this.settings));
+            }
+
+            loadSettings() {
+                const saved = localStorage.getItem('pomodoroSettings');
+                if (saved) {
+                    this.settings = { ...this.settings, ...JSON.parse(saved) };
+                }
+
+                // Update input values
+                this.focusTimeInput.value = this.settings.focusTime;
+                this.shortBreakInput.value = this.settings.shortBreak;
+                this.longBreakInput.value = this.settings.longBreak;
+
+                // Load saved state
+                const savedState = localStorage.getItem('pomodoroState');
+                if (savedState) {
+                    const state = JSON.parse(savedState);
+                    this.currentSession = state.currentSession || 1;
+                    this.sessionType = state.sessionType || 'focus';
+                    
+                    // Don't restore running state on page load
+                    this.isRunning = false;
+                    this.isPaused = false;
+                }
+
+                this.initializeSession();
+                this.updateSessionInfo();
+                this.updateBodyClass();
+            }
+
+            saveState() {
+                const state = {
+                    currentSession: this.currentSession,
+                    sessionType: this.sessionType,
+                    timeLeft: this.timeLeft,
+                    totalTime: this.totalTime,
+                    isRunning: this.isRunning,
+                    isPaused: this.isPaused
+                };
+                localStorage.setItem('pomodoroState', JSON.stringify(state));
+            }
+        }
+
+        // Initialize the timer when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new PomodoroTimer();
+        });
+    </script>
+</body>
+</html>
+
